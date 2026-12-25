@@ -1,0 +1,16 @@
+{
+  "name": "Mosaïque",
+  "short_name": "Mosaïque",
+  "description": "Atelier de collage photo : formats, grilles, retouches, texte et export haute définition.",
+  "lang": "fr",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e6eaec",
+  "theme_color": "#f7f8f9",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
