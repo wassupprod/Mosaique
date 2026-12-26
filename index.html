@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Mosaïque collage photo</title>
-<meta name="claude:search" content="Mosaïque est un atelier de collage photo, dans l'esprit de Layout d'Instagram. On importe ses photos, on choisit un format (9:16, 4:5, 1:1, 16:9…) et une grille, on glisse les photos d'une case à l'autre, on redimensionne les cases au doigt, on retouche chaque photo, on ajoute du texte dans plusieurs styles, puis on exporte en haute définition. Interface en français, façon table lumineuse, claire ou sombre. Photo collage maker, grid, montage.">
+<meta name="claude:search" content="Mosaïque est un atelier de collage photo, dans l'esprit de Layout d'Instagram. On importe ses photos, on choisit un format (9:16, 4:5, 1:1, 16:9…) et une grille, on glisse les photos d'une case à l'autre, on redimensionne les cases au doigt, on retouche chaque photo, on ajoute du texte dans plusieurs styles, on crée plusieurs mosaïques, puis on exporte en haute définition ou en PDF. Interface en français, façon table lumineuse, claire ou sombre. Photo collage maker, grid, montage.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mosaïque">
@@ -86,10 +86,16 @@ button{cursor:pointer}
 .txt.fx-label{background:var(--con);padding:.18em .45em;border-radius:.18em}
 .txt.sel{outline:1.5px dashed var(--accent);outline-offset:5px}
 .ghost-drag{position:fixed;left:0;top:0;width:78px;height:78px;margin:-39px 0 0 -39px;border-radius:12px;background:#888 center/cover;box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 0 2px #fff;pointer-events:none;z-index:50;rotate:-4deg}
-.hint{margin:0;padding:5px 16px 6px;text-align:center;font-size:12px;color:var(--muted);background:var(--bg)}
+.pager{display:flex;align-items:center;gap:6px;padding:6px 16px;background:var(--bg);overflow-x:auto;scrollbar-width:none}
+.pager::-webkit-scrollbar{display:none}
+.pager small{color:var(--muted);font-size:12px;margin-right:4px;flex:none}
+.pg{flex:none;min-width:36px;height:34px;padding:0 8px;border-radius:9px;border:1.5px solid var(--line);background:var(--raised);font-weight:600;font-variant-numeric:tabular-nums}
+.pg[aria-current="true"]{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.pg.addp{border-style:dashed;border-color:var(--muted);background:none;color:var(--accent);font:500 20px/1 var(--display)}
+.pager .ib{margin-left:auto;flex:none;width:34px;height:34px}
 </style>
 <main class="stage" id="stage"><div class="frame" id="frame" aria-label="Votre collage"></div></main>
-<p class="hint" id="hint">Glisser : recadrer · Appui long : échanger deux photos</p>
+<nav class="pager" id="pager" aria-label="Vos mosaïques"></nav>
 
 <style>
 .tray{display:flex;align-items:stretch;gap:10px;padding:8px 0 8px 16px;background:var(--surface);border-top:1px solid var(--line);min-width:0}
@@ -243,7 +249,9 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
 .opt b{display:block;font-weight:600}
 .opt small{color:var(--muted);font-size:12.5px}
 .opt em{font-style:normal;font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--muted);white-space:nowrap}
-.two{grid-template-columns:1fr 1fr}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.three .opt{grid-template-columns:auto minmax(0,1fr);gap:8px;padding:10px}
+.note{margin:-4px 0 12px;font-size:13px;color:var(--muted)}
 .wide{width:100%;margin:0}
 .ghost{height:40px;border:1.5px solid var(--line);border-radius:20px;background:none;margin-top:10px}
 .warn{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent);font-size:13px}
@@ -262,10 +270,12 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
     <header><h2 id="shT">Exporter</h2><button class="ib" id="shClose" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <div id="shSetup">
       <fieldset class="q"><legend>Qualité</legend><div class="q" id="qList" style="margin:0"></div></fieldset>
-      <fieldset class="q two"><legend>Fichier</legend>
-        <label class="opt"><input type="radio" name="fmt" id="fJpg" checked><span><b>JPEG</b><small>Léger, idéal pour partager</small></span></label>
-        <label class="opt"><input type="radio" name="fmt" id="fPng"><span><b>PNG</b><small>Sans perte, plus lourd</small></span></label>
+      <fieldset class="q three"><legend>Fichier</legend>
+        <label class="opt"><input type="radio" name="fmt" id="fJpg" checked><span><b>JPEG</b><small>Léger</small></span></label>
+        <label class="opt"><input type="radio" name="fmt" id="fPng"><span><b>PNG</b><small>Sans perte</small></span></label>
+        <label class="opt"><input type="radio" name="fmt" id="fPdf"><span><b>PDF</b><small id="fPdfS">Toutes les pages</small></span></label>
       </fieldset>
+      <p class="note" id="shNote" hidden></p>
       <p class="warn" id="shWarn" hidden></p>
       <button class="cta wide" id="shGo">Créer l'image</button>
     </div>
@@ -309,6 +319,7 @@ const shown=t=>{ const s=(t.text.replace(/\n+$/,'')||' '); return FONTS[t.font][
 function contrast(hex){ const n=parseInt(hex.slice(1),16), l=(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255; return l>.6?'#111111':'#ffffff'; }
 let doc, sel=null, pendingCell=null, adjKey='zoom', firstImport=true;
 let hist=[], hi=-1;
+let pages=[], cur=0;   // plusieurs mosaïques ; doc est toujours pages[cur]
 
 const newLeaf=()=>({id:uid(),t:'leaf',size:1,photo:null,zoom:1,ox:0,oy:0,rot:0,flip:false,adj:{...NATURAL}});
 const content=l=>({photo:l.photo,zoom:l.zoom,ox:l.ox,oy:l.oy,rot:l.rot,flip:l.flip,adj:{...l.adj}});
@@ -358,10 +369,10 @@ function layout(node,x,y,w,h,gap,out){
 
 /* ---------- Historique ---------- */
 function commit(){
-  const s=JSON.stringify(doc); if(hist[hi]===s) return;
+  const s=JSON.stringify({pages,cur}); if(hist[hi]===s) return;
   hist=hist.slice(0,hi+1); hist.push(s); if(hist.length>80) hist.shift(); hi=hist.length-1; updUndo();
 }
-function travel(d){ if(hi+d<0||hi+d>=hist.length) return; hi+=d; doc=JSON.parse(hist[hi]); refresh(); }
+function travel(d){ if(hi+d<0||hi+d>=hist.length) return; hi+=d; const s=JSON.parse(hist[hi]); pages=s.pages; cur=s.cur; doc=pages[cur]; refresh(); }
 function updUndo(){ $('undo').disabled=hi<=0; $('redo').disabled=hi>=hist.length-1; }
 
 /* ---------- Scène ---------- */
@@ -630,7 +641,7 @@ async function addFiles(files,target){
   if(firstImport){
     firstImport=false;
     for(const p of photos.values()) if(p.sample) p.hidden=true;
-    leaves().forEach(l=>{ const p=photos.get(l.photo); if(p&&p.sample) Object.assign(l,content(newLeaf())); });
+    pages.forEach(pg=>leaves(pg.tree).forEach(l=>{ const p=photos.get(l.photo); if(p&&p.sample) Object.assign(l,content(newLeaf())); }));
     if(!target||!find(target)){ const n=clamp(fresh.length,1,MAX_CELLS); doc.tree=buildTree(patterns(n)[0]); doc.pattern=patterns(n)[0].key; sel=null; }
   }
   const tf=target&&find(target);
@@ -810,11 +821,36 @@ async function drawTexts(ctx,W,H){
   }
 }
 
+/* ---------- Plusieurs mosaïques ---------- */
+const MAX_PAGES=30;
+function renderPager(){
+  const box=$('pager'); box.textContent='';
+  const lab=document.createElement('small'); lab.textContent=pages.length>1?'Mosaïques':'Mosaïque'; box.appendChild(lab);
+  pages.forEach((_,i)=>{ const b=document.createElement('button'); b.className='pg'; b.dataset.i=i; b.textContent=i+1; b.setAttribute('aria-label','Mosaïque '+(i+1)); if(i===cur) b.setAttribute('aria-current','true'); box.appendChild(b); });
+  const a=document.createElement('button'); a.className='pg addp'; a.dataset.add='1'; a.textContent='+'; a.setAttribute('aria-label','Ajouter une mosaïque'); box.appendChild(a);
+  if(pages.length>1){ const d=document.createElement('button'); d.className='ib'; d.dataset.del='1'; d.setAttribute('aria-label','Supprimer la mosaïque '+(cur+1));
+    d.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'; box.appendChild(d); }
+  const c=box.querySelector('[aria-current]'); if(c&&c.scrollIntoView) try{ c.scrollIntoView({block:'nearest',inline:'nearest'}); }catch(_){}
+}
+$('pager').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.add){
+    if(pages.length>=MAX_PAGES){ toast(`Vous pouvez créer jusqu'à ${MAX_PAGES} mosaïques.`); return; }
+    const n=leaves().length, pat=patterns(n).find(p=>p.key===doc.pattern)||patterns(n)[0];
+    const pg={ratio:doc.ratio,gap:doc.gap,radius:doc.radius,bg:doc.bg,pattern:pat.key,tree:buildTree(pat),texts:[]};
+    pages.splice(cur+1,0,pg); cur++; doc=pg; sel=selT=null; commit(); refresh();
+    toast(`Mosaïque ${cur+1} créée, avec le même format. Touchez vos photos pour la remplir.`);
+  }else if(b.dataset.del){
+    pages.splice(cur,1); cur=Math.min(cur,pages.length-1); doc=pages[cur]; sel=selT=null; commit(); refresh();
+    toast('Mosaïque supprimée. La flèche Annuler la rétablit.');
+  }else if(b.dataset.i!==undefined){ cur=+b.dataset.i; doc=pages[cur]; sel=selT=null; refresh(); }
+});
+
 function refresh(){
   if(selT&&!txt(selT)) selT=null;
   if(sel&&!find(sel)) sel=null;
   fmtBox.querySelectorAll('.fmt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===doc.ratio));
-  fit(); renderTray(); renderLayouts(); renderStyle(); renderPhoto(); renderText(); updUndo();
+  fit(); renderTray(); renderLayouts(); renderStyle(); renderPhoto(); renderText(); renderPager(); updUndo();
 }
 $('undo').onclick=()=>travel(-1); $('redo').onclick=()=>travel(1);
 addEventListener('keydown',e=>{
@@ -828,7 +864,7 @@ let toastT;
 function toast(msg,sticky){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),sticky?6000:2600); }
 
 /* ---------- Export ---------- */
-let dl=null, lastBlob=null, lastUrl=null, lastExt='jpg';
+let dl=null, lastBlob=null, lastUrl=null, lastExt='jpg', prevUrl=null;
 let SOLO=false; try{ SOLO=window.self===window.top; }catch(_){} // ouvert hors de Claude : enregistrement direct possible
 try{ window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{ dl=d; if(d&&lastBlob) $('shSave').hidden=false; }).catch(()=>{}); }catch(_){}
 const even=v=>Math.max(2,Math.round(v/2)*2);
@@ -847,7 +883,30 @@ function openSheet(){
   const ls=leaves(), empty=ls.filter(l=>!l.photo||!photos.get(l.photo)).length, ex=ls.some(l=>{ const p=photos.get(l.photo); return p&&p.sample; });
   const w=$('shWarn'); w.hidden=!(empty||ex);
   w.textContent=ex?'Le collage contient encore des images d\'exemple. Ajoutez vos photos pour les remplacer.':empty>1?`${empty} cases sont vides : elles prendront la couleur du fond.`:'Une case est vide : elle prendra la couleur du fond.';
-  showStep('shSetup'); $('sheet').hidden=false;
+  $('fPdfS').textContent=pages.length>1?`Les ${pages.length} pages`:'1 page';
+  updNote(); showStep('shSetup'); $('sheet').hidden=false;
+}
+function updNote(){ const n=$('shNote'), many=pages.length>1; n.hidden=!many; if(many) n.textContent=$('fPdf').checked?`Le PDF réunit vos ${pages.length} mosaïques, une par page.`:`L'image contient la mosaïque ${cur+1}. Choisissez PDF pour les réunir toutes dans un seul fichier.`; }
+['fJpg','fPng','fPdf'].forEach(id=>$(id).addEventListener('change',updNote));
+/* PDF écrit à la main : une page par mosaïque, chaque page est son image JPEG à 300 points par pouce */
+function buildPdf(imgs){
+  const enc=new TextEncoder(), parts=[], offs=[]; let len=0;
+  const put=x=>{ if(typeof x==='string') x=enc.encode(x); parts.push(x); len+=x instanceof Blob?x.size:x.byteLength; };
+  const obj=(id,...body)=>{ offs[id]=len; put(id+' 0 obj\n'); body.forEach(put); put('\nendobj\n'); };
+  put('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,`<< /Type /Pages /Count ${imgs.length} /Kids [${imgs.map((_,i)=>(3+3*i)+' 0 R').join(' ')}] >>`);
+  imgs.forEach((j,i)=>{
+    const pw=(j.w*72/300).toFixed(2), ph=(j.h*72/300).toFixed(2), c=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+    obj(3+3*i,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${5+3*i} 0 R >> >> /Contents ${4+3*i} 0 R >>`);
+    obj(4+3*i,`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
+    obj(5+3*i,`<< /Type /XObject /Subtype /Image /Width ${j.w} /Height ${j.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.blob.size} >>\nstream\n`,j.blob,'\nendstream');
+  });
+  const xref=len, total=3+3*imgs.length;
+  put(`xref\n0 ${total}\n0000000000 65535 f \n`);
+  for(let id=1;id<total;id++) put(String(offs[id]).padStart(10,'0')+' 00000 n \n');
+  put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts,{type:'application/pdf'});
 }
 function closeSheet(){ $('sheet').hidden=true; }
 function showStep(id){ ['shSetup','shWork','shDone'].forEach(s=>$(s).hidden=s!==id); }
@@ -910,14 +969,32 @@ async function renderExport(W,H,type,onProg){
   if(!blob) throw new Error('blob'); return blob;
 }
 $('shGo').onclick=async()=>{
-  const q=(document.querySelector('#qList input:checked')||{}).value||'uhd', [W,H]=dims(q), png=$('fPng').checked;
+  const q=(document.querySelector('#qList input:checked')||{}).value||'uhd', png=$('fPng').checked, pdf=$('fPdf').checked;
+  let [W,H]=dims(q);
   showStep('shWork'); $('shProg').textContent='Préparation…';
   try{
-    const blob=await renderExport(W,H,png?'image/png':'image/jpeg',(i,n)=>{ $('shProg').textContent=`Photo ${i} sur ${n}…`; });
-    if(lastUrl) URL.revokeObjectURL(lastUrl);
-    lastBlob=blob; lastExt=png?'png':'jpg'; lastUrl=URL.createObjectURL(blob); $('shImg').src=lastUrl;
-    $('shInfo').textContent=`${W} × ${H} px · ${(blob.size/1048576).toFixed(1).replace('.',',')} Mo · ${png?'PNG':'JPEG'}`;
+    let blob, preview;
+    if(pdf){
+      const imgs=[];
+      try{
+        for(let i=0;i<pages.length;i++){
+          doc=pages[i]; const [w,h]=dims(q);
+          const b=await renderExport(w,h,'image/jpeg',(a,n)=>{ $('shProg').textContent=`Mosaïque ${i+1} sur ${pages.length} · photo ${a} sur ${n}…`; });
+          imgs.push({blob:b,w,h});
+        }
+      }finally{ doc=pages[cur]; }
+      blob=buildPdf(imgs); preview=imgs[cur].blob;
+    }else{
+      blob=await renderExport(W,H,png?'image/png':'image/jpeg',(i,n)=>{ $('shProg').textContent=`Photo ${i} sur ${n}…`; });
+      preview=blob;
+    }
+    if(lastUrl) URL.revokeObjectURL(lastUrl); if(prevUrl) URL.revokeObjectURL(prevUrl);
+    lastBlob=blob; lastExt=pdf?'pdf':png?'png':'jpg'; lastUrl=URL.createObjectURL(blob); prevUrl=URL.createObjectURL(preview); $('shImg').src=prevUrl;
+    const mo=(blob.size/1048576).toFixed(1).replace('.',',')+' Mo';
+    $('shInfo').textContent=pdf?`PDF · ${pages.length} page${pages.length>1?'s':''} · ${mo}`:`${W} × ${H} px · ${mo} · ${png?'PNG':'JPEG'}`;
+    $('shSave').textContent=pdf?'Enregistrer le PDF':'Enregistrer l\'image';
     $('shSave').hidden=!(dl||SOLO);
+    if(pdf){ $('shTip').textContent=(dl||SOLO)?'':'L\'enregistrement du PDF n\'est pas possible dans cet affichage. Exportez en JPEG, ou ouvrez Mosaïque directement dans votre navigateur.'; showStep('shDone'); return; }
     $('shTip').textContent=(dl||SOLO?'Ou bien : ':'Pour l\'enregistrer : ')+(COARSE?'maintenez le doigt sur l\'image, puis choisissez d\'enregistrer dans vos photos.':'clic droit sur l\'image, puis « Enregistrer l\'image sous ».');
     showStep('shDone');
   }catch(err){
@@ -927,15 +1004,15 @@ $('shGo').onclick=async()=>{
 };
 $('shSave').onclick=async()=>{
   if(!lastBlob) return;
-  const name=`mosaique-${doc.ratio.replace(':','x')}.${lastExt}`;
+  const name=lastExt==='pdf'?'mosaiques.pdf':`mosaique-${doc.ratio.replace(':','x')}.${lastExt}`;
   if(!dl&&SOLO){
     const file=new File([lastBlob],name,{type:lastBlob.type});
     if(COARSE&&navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file]}); }catch(_){} return; }
     const a=document.createElement('a'); a.href=lastUrl; a.download=name; document.body.appendChild(a); a.click(); a.remove(); return;
   }
   if(!dl) return;
-  try{ await dl.save({filename:`mosaique-${doc.ratio.replace(':','x')}.${lastExt}`,data:lastBlob}); toast('Image enregistrée'); }
-  catch(err){ if(err&&err.code==='declined') return; $('shSave').hidden=true; toast(COARSE?'Enregistrement indisponible ici : maintenez le doigt sur l\'image.':'Enregistrement indisponible ici : faites un clic droit sur l\'image.'); }
+  try{ await dl.save({filename:name,data:lastBlob}); toast(lastExt==='pdf'?'PDF enregistré':'Image enregistrée'); }
+  catch(err){ if(err&&err.code==='declined') return; $('shSave').hidden=true; toast(lastExt==='pdf'?'Enregistrement du PDF indisponible ici.':COARSE?'Enregistrement indisponible ici : maintenez le doigt sur l\'image.':'Enregistrement indisponible ici : faites un clic droit sur l\'image.'); }
 };
 
 /* ---------- Démarrage : quatre images d'exemple dessinées, à remplacer par vos photos ---------- */
@@ -954,8 +1031,9 @@ function boot(){
   doc={ratio:'4:5',gap:.016,radius:0,bg:'#ffffff',pattern:pat.key,tree:null,texts:[]};
   doc.tree=buildTree(pat,ids.map(id=>({photo:id})));
   if(doc.tree.kids) doc.tree.kids[0].size=1.5;
-  if(!COARSE) $('hint').textContent='Glissez une photo pour la recadrer, molette pour zoomer. Maintenez le clic pour l\'échanger avec une autre case.';
+  pages=[doc]; cur=0;
   commit(); refresh();
+  toast(COARSE?'Glissez une photo pour la recadrer. Appui long pour l\'échanger avec une autre case.':'Glissez une photo pour la recadrer, molette pour zoomer. Maintenez le clic pour l\'échanger avec une autre case.',true);
   new ResizeObserver(fit).observe(stage);
 }
 boot();

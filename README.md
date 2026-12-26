@@ -7,6 +7,7 @@ Atelier de collage photo dans le navigateur, dans l'esprit de Layout d'Instagram
 - Échange de photos entre cases (appui long), redimensionnement des cases en glissant les poignées
 - Retouche par photo : recadrage, zoom, rotation, miroir, filtres, lumière, contraste, saturation
 - Texte : six styles, quatre effets, couleur, taille, rotation
+- Plusieurs mosaïques dans une même séance, réunies dans un PDF (une par page)
 - Export HD, 4K ou maximum, en JPEG ou PNG, à partir des fichiers d'origine
 
 Tout se passe sur l'appareil : aucune photo n'est envoyée sur un serveur.
